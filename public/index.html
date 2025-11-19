@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DCE Bug Report</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Kia Signature', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 40px 20px;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 40px 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        h1 {
+            color: #1a1a1a;
+            margin-bottom: 10px;
+            font-size: 32px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+
+        .subtitle {
+            color: #6b7280;
+            margin-bottom: 30px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .subtitle a {
+            color: #0066cc;
+            text-decoration: underline;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #374151;
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        .required {
+            color: #ef4444;
+            margin-left: 2px;
+            font-weight: 400;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="file"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 0;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.2s;
+            background: #fff;
+        }
+
+        input[type="file"] {
+            padding: 8px;
+            background: #fafafa;
+            cursor: pointer;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.05);
+        }
+
+        select {
+            cursor: pointer;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+            line-height: 1.5;
+        }
+
+        button {
+            background: #1a1a1a;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 0;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            letter-spacing: -0.2px;
+        }
+
+        button:hover {
+            background: #000;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 0;
+            margin-bottom: 20px;
+            display: none;
+            font-size: 14px;
+        }
+
+        .alert.success {
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .alert.error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .footer-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .footer-text {
+            color: #6b7280;
+            font-size: 12px;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .go-to-page-btn {
+            background: #f3f4f6;
+            color: #374151;
+            border: 1px solid #e5e7eb;
+            padding: 12px 24px;
+            border-radius: 0;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: block;
+            width: 100%;
+            text-align: center;
+        }
+
+        .go-to-page-btn:hover {
+            background: #e5e7eb;
+            border-color: #d1d5db;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>How can I help you?</h1>
+        <p class="subtitle">We apologize for any inconvenience caused. We will do our best to resolve your issue as quickly as possible. Please follow the instructions below to report the issue: If this is system-related questions, please check our FAQs first.</p>
+
+        <div id="alert" class="alert"></div>
+
+        <form id="bugReportForm">
+            <div class="form-group">
+                <label for="showroomCode">
+                    Showroom Code <span class="required">*</span>
+                </label>
+                <input type="text" id="showroomCode" name="showroomCode" required placeholder="e.g. SR001">
+            </div>
+
+            <div class="form-group">
+                <label for="email">
+                    Email Address <span class="required">*</span>
+                </label>
+                <input type="email" id="email" name="email" required placeholder="your@email.com">
+            </div>
+
+            <div class="form-group">
+                <label for="category">
+                    Category <span class="required">*</span>
+                </label>
+                <select id="category" name="category" required>
+                    <option value="">Select a category</option>
+                    <option value="Policy">Policy</option>
+                    <option value="UX">UX</option>
+                    <option value="Function">Function</option>
+                    <option value="Contents">Contents</option>
+                    <option value="etc">etc</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="urlOrMenu">
+                    URL or Menu Name (optional)
+                </label>
+                <input type="text" id="urlOrMenu" name="urlOrMenu" placeholder="e.g. /dashboard or Settings Menu">
+            </div>
+
+            <div class="form-group">
+                <label for="subject">
+                    Subject <span class="required">*</span>
+                </label>
+                <input type="text" id="subject" name="subject" required placeholder="Brief description of the issue">
+            </div>
+
+            <div class="form-group">
+                <label for="description">
+                    Description <span class="required">*</span>
+                </label>
+                <textarea id="description" name="description" required placeholder="Please describe the issue in detail..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="os">
+                    Operating System (optional)
+                </label>
+                <select id="os" name="os">
+                    <option value="">Select OS</option>
+                    <option value="Windows">Windows</option>
+                    <option value="MacOS">MacOS</option>
+                    <option value="Android">Android</option>
+                    <option value="iOS">iOS</option>
+                    <option value="etc">etc</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="browser">
+                    Browser (optional)
+                </label>
+                <select id="browser" name="browser">
+                    <option value="">Select Browser</option>
+                    <option value="Chrome">Chrome</option>
+                    <option value="Edge">Edge</option>
+                    <option value="Safari">Safari</option>
+                    <option value="Firefox">Firefox</option>
+                    <option value="Samsung Internet">Samsung Internet</option>
+                    <option value="etc">etc</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="attachments">
+                    Attached Files (optional)
+                </label>
+                <input type="file" id="attachments" name="attachments" multiple accept="image/*,.pdf,.doc,.docx,.txt,.log">
+                <small style="color: #6b7280; display: block; margin-top: 5px; font-size: 12px;">You can select multiple files. Supported: Images, PDF, Documents, Text files (Max 10MB per file)</small>
+            </div>
+
+            <button type="submit" id="submitBtn">
+                Submit Bug Report
+            </button>
+
+            <div class="footer-section">
+                <p class="footer-text">
+                    Reported issues will be reviewed within 24 business hours (KST) and registered in our issue management sheet.
+                </p>
+                <a href="https://docs.google.com/spreadsheets/d/1iBq6t8300Kwl7OqCCRcAI9cdzjMOrvMOXO3IKqZqurE/edit?gid=0#gid=0" target="_blank" class="go-to-page-btn">
+                    Go to Page →
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const form = document.getElementById('bugReportForm');
+        const alert = document.getElementById('alert');
+        const submitBtn = document.getElementById('submitBtn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // 버튼 상태 변경
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'Submitting... <span class="loading"></span>';
+            
+            // 알림 숨기기
+            alert.style.display = 'none';
+            
+            // 폼 데이터 수집 (파일 포함)
+            const formData = new FormData();
+            formData.append('showroomCode', document.getElementById('showroomCode').value);
+            formData.append('email', document.getElementById('email').value);
+            formData.append('category', document.getElementById('category').value);
+            formData.append('urlOrMenu', document.getElementById('urlOrMenu').value);
+            formData.append('subject', document.getElementById('subject').value);
+            formData.append('description', document.getElementById('description').value);
+            formData.append('os', document.getElementById('os').value);
+            formData.append('browser', document.getElementById('browser').value);
+            
+            // 파일 추가
+            const fileInput = document.getElementById('attachments');
+            if (fileInput.files.length > 0) {
+                for (let i = 0; i < fileInput.files.length; i++) {
+                    formData.append('attachments', fileInput.files[i]);
+                }
+            }
+            
+            try {
+                const response = await fetch('/api/create-ticket', {
+                    method: 'POST',
+                    body: formData  // FormData는 자동으로 multipart/form-data로 전송됨
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert.className = 'alert success';
+                    alert.innerHTML = `<strong>Success!</strong>`;
+                    alert.style.display = 'block';
+                    
+                    // 폼 리셋
+                    form.reset();
+                } else {
+                    alert.className = 'alert error';
+                    alert.innerHTML = `<strong>Error:</strong> ${result.message}`;
+                    alert.style.display = 'block';
+                }
+            } catch (error) {
+                alert.className = 'alert error';
+                alert.innerHTML = `<strong>Error:</strong> Failed to submit. Please try again.`;
+                alert.style.display = 'block';
+            }
+            
+            // 버튼 상태 복구
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = 'Submit Bug Report';
+        });
+    </script>
+</body>
+</html>
